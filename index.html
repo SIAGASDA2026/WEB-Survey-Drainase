@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>BuLe Datum - Peta Survey Drainase</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--ink:#102a33;--sub:#5a747c;--card:#fff;--line:#c9d8dc;--main:#0f5666;--act:#f2a51a;--land:#eef0e8;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--ink:#e5eff1;--sub:#9db5bc;--card:#16303a;--line:#2f5260;--main:#2a8ea6;--land:#1c2b2e;color-scheme:dark}}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;font:16px Barlow,sans-serif;color:var(--ink);background:var(--land)}
+button,input,select,textarea{font:inherit;color:var(--ink)}[hidden]{display:none!important}
+#map{position:fixed;inset:0;z-index:0;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}body.split #map{height:42dvh;bottom:auto}
+.fl{position:fixed;z-index:500}.sh{box-shadow:0 2px 10px rgba(0,0,0,.28)}body.split #top,body.split #tools,body.split #strip,body.split #card{display:none}
+#top{left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);max-width:480px}
+#bar{display:flex;align-items:center;background:var(--card);border-radius:28px;padding:0 6px}#bar input{flex:1;min-width:0;border:0;background:none;height:50px;padding:0 12px;outline:none}
+.ib{width:44px;height:44px;border:0;border-radius:50%;background:none;display:grid;place-items:center;cursor:pointer;flex:none}.ib svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px;scrollbar-width:none}.chip{flex:none;border:0;border-radius:18px;background:var(--card);padding:8px 14px;font-weight:600;font-size:14px;cursor:pointer;display:flex;gap:6px;align-items:center;min-height:38px}.chip i{width:10px;height:10px;border-radius:50%}.chip[aria-pressed="false"]{opacity:.55}
+#res{background:var(--card);border-radius:14px;margin-top:8px;overflow:hidden}#res button{display:block;width:100%;text-align:left;border:0;background:none;padding:13px 16px;min-height:48px;cursor:pointer;border-bottom:1px solid var(--line)}
+#tools{right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);display:flex;flex-direction:column;gap:10px}#tools .ib{background:var(--card);width:48px;height:48px}#tools .ib[aria-pressed="true"]{background:var(--main);color:#fff}#tools #add{background:var(--act);color:#102a33;width:58px;height:58px;border-radius:18px;align-self:flex-end}
+#strip{left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 34px);background:var(--card);border-radius:10px;padding:6px 10px;font-size:12px;color:var(--sub)}
+.leaflet-bottom.leaflet-left{margin-bottom:calc(env(safe-area-inset-bottom,0px) + 2px)}
+#card{left:12px;right:84px;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);max-width:460px;max-height:46dvh;overflow:auto;background:var(--card);border-radius:16px;padding:14px 16px}
+#card h3{margin:0 0 4px;font-size:18px}#card p{margin:4px 0;color:var(--sub);font-size:14px}.bad{color:#c62828!important;font-weight:700}.tag{display:inline-block;border-radius:10px;padding:2px 10px;font-size:13px;font-weight:700;color:#fff}
+.btn{border:0;border-radius:10px;background:var(--act);color:#102a33;font-weight:700;padding:0 16px;min-height:48px;cursor:pointer;width:100%;margin:8px 0 0}.btn.alt{background:none;border:1.5px solid var(--main);color:var(--main)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.acts button,.acts a{flex:1 0 45%;min-height:44px;border:1.5px solid var(--line);background:none;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)}.acts .dg{color:#c62828;border-color:#c62828}
+#sv{position:fixed;left:0;right:0;bottom:0;top:42dvh;z-index:600;background:#222;border-top:3px solid var(--act)}#pano,#pano iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#svh{position:absolute;z-index:3;top:8px;left:8px;right:8px;display:flex;gap:8px;align-items:center;pointer-events:none}#svh>*{pointer-events:auto}#svh b{flex:1;min-width:0;color:#fff;text-shadow:0 1px 4px #000;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#svh .ib{background:rgba(0,0,0,.55);color:#fff}#svh a{background:rgba(0,0,0,.55);color:#fff;border-radius:10px;min-height:40px;padding:0 12px;display:flex;align-items:center;text-decoration:none;font-size:13px}
+#svmsg{position:absolute;z-index:2;inset:56px 16px 70px;color:#fff;font-size:15px;overflow:auto}#svmsg a{color:var(--act)}#svf{position:absolute;z-index:3;right:10px;bottom:10px;width:auto;margin:0;padding:0 18px}
+#sheet{left:0;right:0;bottom:0;max-width:520px;margin:0 auto;max-height:80dvh;background:var(--card);border-radius:22px 22px 0 0;display:flex;flex-direction:column;z-index:700;transform:translateY(105%);transition:transform .25s}#sheet.open{transform:none}
+#sh{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 6px 18px;border-bottom:1px solid var(--line)}#sh h2{margin:0;font-size:19px}#body{overflow:auto;padding:4px 18px calc(env(safe-area-inset-bottom,0px) + 20px)}
+label{display:block;margin:14px 0 0;font-weight:600;font-size:14px;color:var(--sub)}input:not([type=checkbox]),select,textarea{display:block;width:100%;min-height:48px;margin-top:6px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}h4{margin:20px 0 4px;font-size:14px;color:var(--sub);text-transform:uppercase;letter-spacing:.04em}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{border:1.5px solid var(--line);background:none;border-radius:18px;min-height:40px;padding:0 14px;font-weight:600;cursor:pointer}.seg button[aria-pressed="true"]{background:var(--main);border-color:var(--main);color:#fff}
+label.pill{display:inline-flex;align-items:center;margin:8px 8px 0 0;padding:10px 14px;min-height:44px;border:1.5px solid var(--line);border-radius:22px;font-size:15px;font-weight:500;color:var(--ink);cursor:pointer}.pill input{position:absolute;opacity:0;width:1px;height:1px}.pill:has(input:checked){background:var(--main);border-color:var(--main);color:#fff}
+.big{display:block;width:100%;text-align:left;margin-top:12px;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;background:none;cursor:pointer;color:var(--ink)}.big b{display:block;font-size:17px}.big span{color:var(--sub);font-size:14px}
+.vtx{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #e53935;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+#toast{left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 76px);background:var(--ink);color:var(--land);padding:10px 16px;border-radius:12px;z-index:900;max-width:90%}
+</style></head><body>
+<div id="map"></div>
+<div id="top" class="fl"><div id="bar" class="sh"><input id="cari" placeholder="Cari saluran atau kode" aria-label="Cari"><button class="ib" id="clr" aria-label="Hapus pencarian" hidden></button></div><div id="res" class="sh" hidden></div><div id="chips"></div></div>
+<div id="tools" class="fl"></div><div id="strip" class="fl sh"></div><div id="card" class="fl sh" hidden></div>
+<div id="sv" hidden><div id="svh"><button class="ib" id="svx" aria-label="Tutup Street View"></button><b id="svt"></b><a id="svg" target="_blank" rel="noopener">Google Maps</a></div><div id="pano"></div><div id="svmsg" hidden></div><button class="btn" id="svf">Isi data survey</button></div>
+<div id="sheet" class="sh" role="dialog" aria-labelledby="sht"><div id="sh"><h2 id="sht"></h2><button class="ib" id="cls" aria-label="Tutup"></button></div><div id="body"></div></div>
+<div id="toast" class="fl" role="status" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// ===== PENGATURAN =====
+// KEY  : kunci Google Maps Platform (lihat README). Kosong = Street View hanya tautan ke Google Maps.
+// MODE : 'js' = Street View penuh, kerucut arah mengikuti putaran (5.000 panorama gratis per bulan, selebihnya berbayar)
+//        'embed' = iframe gratis tanpa batas, tetapi kerucut arah tidak ikut berputar
+const CFG={KEY:'',MODE:'js',CENTER:[1.6671,101.4477],ZOOM:15};
+const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e;};
+const COL={'Baik':'#1b9e5a','Rusak ringan':'#d4a300','Rusak sedang':'#e8710a','Rusak berat':'#c62828'};
+const MAS=['Sedimentasi / pendangkalan','Sampah menyumbat','Tumbuhan liar','Dinding retak atau runtuh','Penampang terlalu kecil','Kemiringan tidak lancar / air tergenang','Gorong-gorong tersumbat atau rusak','Bangunan atau utilitas di atas saluran','Pengaruh pasang air laut','Saluran terputus / tidak ada outlet'];
+const IC={lay:'<path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/>',rul:'<path d="M3 17L17 3l4 4L7 21zM8 12l2 2M11 9l2 2M14 6l2 2"/>',zi:'<path d="M12 5v14M5 12h14"/>',zo:'<path d="M5 12h14"/>',gps:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',add:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>'};
+const ico=n=>`<svg viewBox="0 0 24 24">${IC[n]}</svg>`;
+let data=[];try{data=JSON.parse(localStorage.getItem('bd_data')||'[]');}catch(e){}
+const persist=()=>{try{localStorage.setItem('bd_data',JSON.stringify(data));}catch(e){toast('Memori HP penuh, ekspor data dulu');}};
+const toast=t=>{const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3800);};
+const F={k:new Set(Object.keys(COL)),src:'Semua',pts:true,sat:false};
+let mode='jelajah',srcNew='Lapangan',sel=null,pinM=null,vs=[],vM=[],vL=null,ms=[],mL=null,meL=null,sv={pano:null,at:null,feat:null,cone:null,lib:null};
+// ===== PETA =====
+const map=L.map('map',{zoomControl:false,center:CFG.CENTER,zoom:CFG.ZOOM,maxZoom:20,tapTolerance:15});
+const OSM=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const SAT=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri, Maxar, Earthstar Geographics'});
+L.control.scale({imperial:false,position:'bottomleft'}).addTo(map);
+const gF=L.layerGroup().addTo(map),gD=L.layerGroup().addTo(map),gM=L.layerGroup().addTo(map),gE=L.layerGroup().addTo(map);
+const pinIcon=L.divIcon({className:'',html:'<svg width="34" height="44" viewBox="-17 -40 34 44"><path d="M0 0C-9-12-14-19-14-26a14 14 0 1 1 28 0c0 7-5 14-14 26z" fill="#e53935" stroke="#fff" stroke-width="2"/><circle cy="-26" r="5.5" fill="#fff"/></svg>',iconSize:[34,44],iconAnchor:[17,44]});
+const vIcon=L.divIcon({className:'',html:'<div class="vtx"></div>',iconSize:[22,22],iconAnchor:[11,11]});
+const pos=d=>d.g==='garis'?d.pts[Math.floor(d.pts.length/2)]:d.ll,fmtLL=a=>`${a[0].toFixed(6)}, ${a[1].toFixed(6)}`,len=a=>a.reduce((t,p,i)=>i?t+map.distance(a[i-1],p):0,0);
+const vis=d=>F.k.has(d.k)&&(F.src==='Semua'||d.sumber===F.src)&&F.pts;
+function render(){
+  gF.clearLayers();
+  data.forEach(d=>{if(!vis(d))return;const c=COL[d.k]||'#777',cit=d.sumber==='Citra',on=d===sel;let y;
+    if(d.g==='garis')y=L.polyline(d.pts,{color:c,weight:on?8:5,opacity:cit?.75:1,dashArray:cit?'8 8':null,lineCap:'round'});
+    else{y=L.circleMarker(d.ll,{radius:on?13:10,color:cit?c:'#fff',weight:cit?3:2,fillColor:c,fillOpacity:cit?.35:1,dashArray:cit?'3 3':null});
+      if(d.gen==='Ya')L.circle(d.ll,{radius:20,color:'#2563eb',weight:1,fillOpacity:.15,interactive:false}).addTo(gF);}
+    y.on('click',e=>{L.DomEvent.stopPropagation(e);pick(d);}).addTo(gF);});
+}
+function pick(d){sel=d;render();showCard(d);}
+// ===== KARTU =====
+function showCard(d){
+  const c=$('card');c.replaceChildren();const t=el('span',d.k,'tag');t.style.background=COL[d.k]||'#777';
+  c.append(el('h3',d.n),t,el('span',` ${d.g==='garis'?'Garis':'Titik'} · ${d.sumber}`),
+   el('p',`${d.tipe||'-'}${d.arah?', aliran ke '+d.arah:''}. ${d.g==='garis'?'Panjang '+len(d.pts).toFixed(0)+' m':fmtLL(d.ll)}`));
+  if(d.gen==='Ya')c.append(el('p',`TITIK GENANGAN: tinggi ${d.gt||'-'} cm`,'bad'));
+  if(d.masalah)c.append(el('p','Masalah: '+d.masalah));if(d.cat)c.append(el('p',d.cat));
+  c.append(el('p',new Date(d.tgl).toLocaleDateString('id-ID')));
+  const a=el('div',null,'acts');
+  [['Edit',()=>openForm(d,true)],['Street View',()=>openSV(pos(d),d)],['Salin koordinat',()=>{const x=fmtLL(pos(d));navigator.clipboard?.writeText(x).catch(()=>{});toast(x);}],['Hapus',()=>{c.replaceChildren(el('h3','Hapus data ini?'),el('p',d.n));const z=el('div',null,'acts'),y=el('button','Hapus','dg'),n=el('button','Batal');y.onclick=()=>{data=data.filter(q=>q!==d);persist();sel=null;c.hidden=true;render();};n.onclick=()=>showCard(d);z.append(y,n);c.append(z);},'dg']]
+   .forEach(([l,f,k])=>{const b=el('button',l,k);b.onclick=f;a.append(b);});
+  c.append(a);c.hidden=false;
+}
+function draftCard(){
+  const c=$('card');c.replaceChildren();const a=el('div',null,'acts');
+  if(mode==='titik'){c.append(el('h3',pinM?'Geser pin sampai pas':'Ketuk peta untuk menaruh pin'),el('p',pinM?fmtLL([pinM.getLatLng().lat,pinM.getLatLng().lng]):'Atau tahan lama di peta.'));
+    if(pinM){const b=el('button','Pakai titik ini','btn');b.onclick=()=>openForm({g:'titik',ll:[pinM.getLatLng().lat,pinM.getLatLng().lng],sumber:srcNew});const v=el('button','Street View di titik ini','btn alt');v.onclick=()=>openSV([pinM.getLatLng().lat,pinM.getLatLng().lng]);c.append(b,v);}}
+  else{c.append(el('h3','Garis ruas saluran'),el('p',vs.length?`${vs.length} titik, ${len(vs).toFixed(0)} m. Tarik titik putih untuk menggeser.`:'Ketuk peta untuk menambah titik (gambar dari hulu ke hilir).'));
+    const u=el('button','Hapus titik terakhir');u.onclick=()=>{vs.pop();drawLine();draftCard();};const s=el('button','Selesai, isi data','btn');s.onclick=()=>vs.length<2?toast('Minimal 2 titik'):openForm({g:'garis',pts:vs.map(p=>[p.lat,p.lng]),sumber:srcNew});a.append(u);c.append(a,s);}
+  const x=el('button','Batal','btn alt');x.onclick=cancel;c.append(x);c.hidden=false;
+}
+function cancel(){mode='jelajah';gD.clearLayers();pinM=null;vs=[];vM=[];vL=null;$('card').hidden=true;}
+function putPin(ll){
+  if(pinM)pinM.setLatLng(ll);else{pinM=L.marker(ll,{draggable:true,icon:pinIcon,zIndexOffset:1000}).addTo(gD);pinM.on('drag',()=>{});pinM.on('dragend',draftCard);}
+  draftCard();
+}
+function drawLine(){gD.clearLayers();vM=[];vL=L.polyline(vs,{color:'#e53935',weight:5}).addTo(gD);
+  vs.forEach((p,i)=>{const m=L.marker(p,{draggable:true,icon:vIcon}).addTo(gD);m.on('drag',()=>{vs[i]=m.getLatLng();vL.setLatLngs(vs);});m.on('dragend',draftCard);vM.push(m);});}
+// ===== PETA: KLIK, TAHAN LAMA, UKUR =====
+map.on('click',e=>{
+  if(mode==='titik'&&!pinM)return putPin(e.latlng);
+  if(mode==='garis'){vs.push(e.latlng);drawLine();return draftCard();}
+  if(mode==='ukur'){ms.push(e.latlng);drawMeas();return;}
+  if(mode==='jelajah'){sel=null;render();$('card').hidden=true;}
+});
+map.on('contextmenu',e=>{if(mode==='jelajah'||mode==='titik'){mode='titik';putPin(e.latlng);}});
+function drawMeas(){gM.clearLayers();if(!ms.length)return;L.polyline(ms,{color:'#2563eb',weight:4,dashArray:'8 6'}).addTo(gM);ms.forEach(p=>L.circleMarker(p,{radius:5,color:'#2563eb',fillColor:'#fff',fillOpacity:1}).addTo(gM));
+  const t=len(ms),c=$('card');c.replaceChildren(el('h3','Ukur jarak'),el('p',ms.length>1?`Total ${t>=1000?(t/1000).toFixed(2)+' km':t.toFixed(0)+' m'} dari ${ms.length} titik`:'Ketuk peta untuk menambah titik.'));
+  const a=el('div',null,'acts'),u=el('button','Hapus titik terakhir'),s=el('button','Selesai');u.onclick=()=>{ms.pop();drawMeas();};s.onclick=endMeas;a.append(u,s);c.append(a);c.hidden=false;}
+function endMeas(){mode='jelajah';ms=[];gM.clearLayers();$('rul').setAttribute('aria-pressed','false');$('card').hidden=true;}
+// ===== LOKASI SAYA =====
+function locate(){
+  if(!navigator.geolocation)return toast('Perangkat tidak mendukung GPS');
+  navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude],ac=Math.round(p.coords.accuracy);
+    gE.clearLayers();L.circle(ll,{radius:ac,color:'#2563eb',weight:1,fillOpacity:.15}).addTo(gE);L.circleMarker(ll,{radius:7,color:'#fff',weight:2,fillColor:'#2563eb',fillOpacity:1}).addTo(gE);
+    map.flyTo(ll,Math.max(map.getZoom(),18));const c=$('card');c.replaceChildren(el('h3','Posisi Anda'),el('p',`Akurasi sekitar ${ac} m. ${fmtLL(ll)}`));
+    const b=el('button','Tandai titik di sini','btn');b.onclick=()=>{mode='titik';if(pinM){gD.clearLayers();pinM=null;}putPin(L.latLng(ll));};c.append(b);c.hidden=false;},
+   ()=>toast('GPS gagal. Izinkan akses lokasi di browser.'),{enableHighAccuracy:true,timeout:20000});
+}
+// ===== STREET VIEW =====
+const coneHtml='<div class="cn" style="width:120px;height:120px;transform-origin:60px 60px"><svg width="120" height="120" viewBox="-60 -60 120 120"><path d="M0 0L-31.8 -50.9A60 60 0 0 1 31.8 -50.9Z" fill="#1a73e8" fill-opacity=".38" stroke="#1a73e8"/><circle r="6" fill="#1a73e8" stroke="#fff" stroke-width="2"/></svg></div>';
+function setCone(ll,h){if(!sv.cone){sv.cone=L.marker(ll,{interactive:false,zIndexOffset:900,icon:L.divIcon({className:'',html:coneHtml,iconSize:[120,120],iconAnchor:[60,60]})}).addTo(map);}
+  if(ll)sv.cone.setLatLng(ll);if(h!=null){const n=sv.cone.getElement()&&sv.cone.getElement().querySelector('.cn');if(n)n.style.transform=`translate(60px,60px) rotate(${h}deg) translate(-60px,-60px)`;}}
+function loadGoogle(){return sv.lib||(sv.lib=new Promise((ok,no)=>{const s=document.createElement('script');s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(CFG.KEY)}&v=weekly&loading=async`;s.async=true;
+  s.onload=()=>google.maps.importLibrary('streetView').then(ok,no);s.onerror=()=>no(new Error('Gagal memuat Google Maps'));document.head.append(s);}));}
+async function openSV(ll,feat){
+  sv.at=ll;sv.feat=feat||null;document.body.classList.add('split');$('sv').hidden=false;$('svmsg').hidden=true;
+  $('svt').textContent=feat?feat.n:'Titik '+fmtLL(ll);$('svg').href=`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll[0]},${ll[1]}`;
+  map.invalidateSize();map.setView(ll,18,{animate:false});setCone(L.latLng(ll),0);
+  const msg=(h)=>{$('svmsg').replaceChildren();$('svmsg').append(...h);$('svmsg').hidden=false;};
+  if(!CFG.KEY)return msg([el('p','Street View di dalam aplikasi memerlukan kunci API Google (gratis dibuat, lihat README). Sementara, buka di Google Maps lewat tombol di kanan atas.')]);
+  if(CFG.MODE==='embed'){$('pano').innerHTML='';const f=document.createElement('iframe');f.allowFullscreen=true;f.referrerPolicy='no-referrer-when-downgrade';f.src=`https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(CFG.KEY)}&location=${ll[0]},${ll[1]}&heading=0&pitch=0&fov=90`;$('pano').append(f);return msg([el('p','Mode gratis: kerucut arah tidak ikut berputar.')]),setTimeout(()=>$('svmsg').hidden=true,3500);}
+  try{const {StreetViewPanorama,StreetViewService}=await loadGoogle();
+    const r=await new StreetViewService().getPanorama({location:{lat:ll[0],lng:ll[1]},radius:60,sources:['outdoor']});
+    const id=r.data.location.pano;
+    if(!sv.pano){sv.pano=new StreetViewPanorama($('pano'),{pano:id,pov:{heading:0,pitch:0},addressControl:false,fullscreenControl:false,motionTracking:false,motionTrackingControl:false});
+      sv.pano.addListener('pov_changed',()=>setCone(null,sv.pano.getPov().heading));
+      sv.pano.addListener('position_changed',()=>{const p=sv.pano.getPosition();if(p)setCone(L.latLng(p.lat(),p.lng()));});}
+    else{sv.pano.setPano(id);sv.pano.setPov({heading:0,pitch:0});}
+    sv.pano.setVisible(true);
+  }catch(e){msg([el('p','Tidak ada Street View dalam radius 60 m dari titik ini, atau kunci API belum aktif untuk Maps JavaScript API.'),el('p',String(e.message||e).slice(0,160))]);}
+}
+function closeSV(){document.body.classList.remove('split');$('sv').hidden=true;if(sv.cone){sv.cone.remove();sv.cone=null;}$('pano').innerHTML&&CFG.MODE==='embed'&&($('pano').innerHTML='');map.invalidateSize();}
+// ===== PANEL / FORM =====
+const sheet=(t)=>{$('sht').textContent=t;$('body').replaceChildren();$('sheet').classList.add('open');return $('body');};
+const closeSheet=()=>$('sheet').classList.remove('open');
+const seg=(opts,cur,fn)=>{const g=el('div',null,'seg');opts.forEach(o=>{const x=el('button',o);x.type='button';x.setAttribute('aria-pressed',o===cur);x.onclick=()=>{[...g.children].forEach(c=>c.setAttribute('aria-pressed',c===x));fn(o);};g.append(x);});return g;};
+const pills=(items,on,fn)=>{const w=el('div');items.forEach(k=>{const lb=el('label',null,'pill'),c=el('input');c.type='checkbox';c.checked=on(k);c.onchange=()=>fn(k,c.checked);lb.append(c,k);w.append(lb);});return w;};
+function fld(l,n){const x=el('label',l);x.append(n);return x;}
+function opt(v,list){const s=el('select');list.forEach(o=>s.append(el('option',o)));s.value=v||list[0];return s;}
+function openForm(d,isEdit){
+  const b=sheet(isEdit?'Ubah data':'Data survey'),inSV=!$('sv').hidden;
+  const nama=el('input');nama.value=d.n||'';const k=opt(d.k,Object.keys(COL)),tp=opt(d.tipe,['Terbuka','Tertutup']),ar=opt(d.arah||'',['','Utara','Timur Laut','Timur','Tenggara','Selatan','Barat Daya','Barat','Barat Laut']);
+  ar.options[0].textContent='Tidak diketahui';const gen=opt(d.gen,['Tidak','Ya']),gt=el('input');gt.type='number';gt.value=d.gt||'';const cat=el('textarea');cat.value=d.cat||'';
+  let ms_=(d.masalah||'').split('; ').filter(Boolean),src=d.sumber||srcNew;
+  const gw=fld('Tinggi genangan (cm)',gt);gen.onchange=()=>gw.hidden=gen.value!=='Ya';gw.hidden=gen.value!=='Ya';
+  b.append(el('p',d.g==='garis'?`Garis ${d.pts.length} titik, ${len(d.pts.map(p=>L.latLng(p))).toFixed(0)} m`:fmtLL(d.ll)),fld('Nama saluran / objek',nama),el('h4','Sumber data'),seg(['Lapangan','Citra'],src,o=>src=o),
+   (()=>{const r=el('div',null,'g2');r.append(fld('Kondisi',k),fld('Tipe',tp));return r;})(),fld('Arah aliran',ar),fld('Titik genangan?',gen),gw,
+   el('h4','Masalah'),pills(MAS,x=>ms_.includes(x),(x,v)=>{ms_=v?[...ms_,x]:ms_.filter(q=>q!==x);}),fld('Catatan',cat));
+  const s=el('button','Simpan','btn');s.onclick=()=>{if(!nama.value.trim())return toast('Isi nama dulu');
+    const o={n:nama.value.trim(),k:k.value,tipe:tp.value,arah:ar.value,gen:gen.value,gt:gen.value==='Ya'?gt.value:'',masalah:ms_.join('; '),cat:cat.value,sumber:src};
+    let t=d;if(isEdit)Object.assign(d,o);else{t={...d,...o,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),tgl:new Date().toISOString()};data.push(t);}
+    persist();closeSheet();if(inSV)closeSV();cancel();pick(t);toast('Data tersimpan di HP');};b.append(s);
+}
+function openStart(){
+  const b=sheet('Mulai survey baru');b.append(el('h4','Sumber data'),seg(['Lapangan','Citra'],srcNew,o=>srcNew=o),el('h4','Bentuk data'));
+  [['titik','Titik (pin)','Satu lokasi: gorong-gorong, pintu air, outlet, titik genangan.'],['garis','Garis (beberapa titik)','Satu ruas saluran, panjang dihitung otomatis.']].forEach(([m,t,s])=>{const x=el('button',null,'big');x.append(el('b',t),el('span',s));x.onclick=()=>{closeSheet();cancel();mode=m;draftCard();};b.append(x);});
+}
+function openLayers(){
+  const b=sheet('Lapisan dan filter');
+  b.append(el('h4','Gaya peta'),seg(['Peta','Satelit'],F.sat?'Satelit':'Peta',o=>{F.sat=o==='Satelit';F.sat?(SAT.addTo(map),OSM.remove()):(OSM.addTo(map),SAT.remove());}),
+   el('h4','Sumber data'),seg(['Semua','Lapangan','Citra'],F.src,o=>{F.src=o;render();}),
+   el('h4','Kondisi'),pills(Object.keys(COL),k=>F.k.has(k),(k,v)=>{v?F.k.add(k):F.k.delete(k);syncChips();render();}),
+   el('h4','Lapisan'),pills(['Titik dan garis survey'],()=>F.pts,(k,v)=>{F.pts=v;render();}));
+  const ex=el('button','Ekspor GeoJSON','btn alt');ex.onclick=()=>{const gj={type:'FeatureCollection',features:data.map(d=>({type:'Feature',properties:{...d,ll:undefined,pts:undefined},geometry:d.g==='garis'?{type:'LineString',coordinates:d.pts.map(p=>[p[1],p[0]])}:{type:'Point',coordinates:[d.ll[1],d.ll[0]]}}))};
+    const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(gj)],{type:'application/geo+json'}));a.download='survey-drainase.geojson';a.click();};
+  const lb=el('p',`${data.length} data tersimpan di HP ini.`);b.append(lb,ex);
+}
+// ===== UI =====
+const tools=[['lay','Lapisan dan filter',openLayers],['rul','Ukur jarak',()=>{if(mode==='ukur')return endMeas();cancel();mode='ukur';$('rul').setAttribute('aria-pressed','true');drawMeas();$('card').replaceChildren(el('h3','Ukur jarak'),el('p','Ketuk peta untuk menambah titik.'));$('card').hidden=false;}],['zi','Perbesar',()=>map.zoomIn()],['zo','Perkecil',()=>map.zoomOut()],['gps','Lokasi saya',locate],['add','Survey baru',openStart]];
+tools.forEach(([i,l,f])=>{const b=el('button',null,'ib sh');b.id=i;b.setAttribute('aria-label',l);b.innerHTML=ico(i);b.onclick=f;$('tools').append(b);});
+$('svx').innerHTML=$('cls').innerHTML=ico('x');$('clr').innerHTML=ico('x');$('svx').onclick=closeSV;$('cls').onclick=closeSheet;
+$('svf').onclick=()=>sv.feat?openForm(sv.feat,true):openForm({g:'titik',ll:sv.at,sumber:'Citra'});
+Object.keys(COL).forEach(k=>{const b=el('button',null,'chip');b.setAttribute('aria-pressed','true');const i=el('i');i.style.background=COL[k];b.append(i,k);b.onclick=()=>{F.k.has(k)?F.k.delete(k):F.k.add(k);syncChips();render();};$('chips').append(b);});
+function syncChips(){document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',F.k.has(c.textContent)));}
+$('cari').oninput=()=>{const q=$('cari').value.trim().toLowerCase();$('clr').hidden=!q;const r=q?data.filter(d=>(d.n+' '+(d.masalah||'')).toLowerCase().includes(q)).slice(0,6):[];
+  $('res').replaceChildren(...r.map(d=>{const b=el('button',`${d.n} (${d.k})`);b.onclick=()=>{$('res').hidden=true;map.flyTo(pos(d),18);pick(d);};return b;}));if(q&&!r.length)$('res').replaceChildren(el('button','Tidak ada hasil'));$('res').hidden=!q;};
+$('clr').onclick=()=>{$('cari').value='';$('cari').oninput();};
+function strip(){const c=map.getCenter();$('strip').textContent=`Pusat ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)} · zoom ${map.getZoom()}`;}
+map.on('moveend zoomend',strip);strip();render();
+if(!data.length)setTimeout(()=>toast('Tahan lama di peta untuk menaruh pin, atau tekan tombol kuning'),600);
+</script></body></html>
